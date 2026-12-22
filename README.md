@@ -28,13 +28,14 @@ Signed `systemd-sysext` Discoverable Disk Image (DDI) for the **Cloudflare One C
 RELEASE_URL="https://github.com/castrojo/cloudflare-warp/releases/latest/download"
 
 sudo install -d /etc/verity.d /etc/sysupdate.cloudflare-warp.d
-curl -fsSL "$RELEASE_URL/cloudflare-warp-gpg.pgp" | sudo tee /etc/systemd/import-pubring.pgp >/dev/null
+# Append to import-pubring.pgp so existing sysext signing keys are preserved
+curl -fsSL "$RELEASE_URL/cloudflare-warp-gpg.pgp" | sudo tee -a /etc/systemd/import-pubring.pgp >/dev/null
 curl -fsSL "$RELEASE_URL/cloudflare-warp-verity.crt" | sudo tee /etc/verity.d/cloudflare-warp-verity.crt >/dev/null
 curl -fsSL "$RELEASE_URL/sysupdate.cloudflare-warp.component" | sudo tee /etc/sysupdate.cloudflare-warp.component >/dev/null
 curl -fsSL "$RELEASE_URL/50-cloudflare-warp.transfer" | sudo tee /etc/sysupdate.cloudflare-warp.d/50-cloudflare-warp.transfer >/dev/null
 
 # Using updatectl (systemd >= 257) or systemd-sysupdate directly:
-sudo updatectl update cloudflare-warp
+sudo updatectl update component:cloudflare-warp
 # or: sudo /usr/lib/systemd/systemd-sysupdate --component=cloudflare-warp update
 
 sudo systemd-sysext --image-policy=root=signed refresh
@@ -77,11 +78,13 @@ warp-cli status
 ## Update & Rollback
 
 ```bash
-sudo updatectl update cloudflare-warp
+sudo updatectl update component:cloudflare-warp
 sudo systemd-sysext --image-policy=root=signed refresh
 ```
 
-`EXTENSION_RESTART_UNITS=warp-svc.service` automatically restarts `warp-svc.service` on refresh. `InstancesMax=2` keeps the previous `.raw` DDI in `/var/lib/extensions/cloudflare-warp.raw.v/`. To roll back, remove the newer `.raw` file from `/var/lib/extensions/cloudflare-warp.raw.v/` and run `sudo systemd-sysext --image-policy=root=signed refresh`.
+`EXTENSION_RESTART_UNITS=warp-svc.service` automatically restarts `warp-svc.service` on refresh, and `systemd-sysext.service` automatically merges the newest `.raw` image on boot. To automate background downloads of new releases, enable `sudo systemctl enable --now systemd-sysupdate-update.timer`.
+
+`InstancesMax=2` keeps the previous `.raw` DDI in `/var/lib/extensions/cloudflare-warp.raw.v/`. To roll back, remove the newer `.raw` file from `/var/lib/extensions/cloudflare-warp.raw.v/` and run `sudo systemd-sysext --image-policy=root=signed refresh`.
 
 ## Uninstall
 
