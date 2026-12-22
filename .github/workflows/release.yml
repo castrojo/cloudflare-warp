@@ -31,10 +31,12 @@ jobs:
       - name: Determine WARP version
         id: ver
         run: |
+          ref="${{ github.ref }}"
+          ref_name="${{ github.ref_name }}"
           if [ -n "${{ inputs.warp_version }}" ]; then
             version="${{ inputs.warp_version }}"
-          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            version="${{ github.ref_name#v }}"
+          elif [[ "$ref" == refs/tags/v* ]]; then
+            version="${ref_name#v}"
           else
             version="$(tr -d '[:space:]' < WARP_VERSION)"
           fi
@@ -121,8 +123,10 @@ jobs:
       - name: Determine release tag and version
         id: ver
         run: |
-          actual_ver="$(basename "$(ls dist-all/cloudflare-warp-*-x86-64.raw.zst | head -n1)" | sed -E 's/^cloudflare-warp-(.+)-x86-64\.raw\.zst$/\1/')"
-          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+          first_raw="$(find dist-all -maxdepth 1 -name 'cloudflare-warp-*-x86-64.raw.zst' | head -n1)"
+          actual_ver="$(basename "$first_raw" | sed -E 's/^cloudflare-warp-(.+)-x86-64\.raw\.zst$/\1/')"
+          ref="${{ github.ref }}"
+          if [[ "$ref" == refs/tags/v* ]]; then
             tag="${{ github.ref_name }}"
           else
             tag="v${actual_ver}"
