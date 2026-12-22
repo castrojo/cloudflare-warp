@@ -1,0 +1,4 @@
+[Component]
+Description=Cloudflare One Client (WARP) system extension
+Documentation=https://github.com/castrojo/cloudflare-warp
+Enabled=true

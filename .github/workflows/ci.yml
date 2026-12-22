@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-repart:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils \
+            erofs-utils \
+            just \
+            openssl \
+            python3 \
+            shellcheck \
+            systemd \
+            systemd-container \
+            xz-utils \
+            zstd
+
+      - name: Lint shell scripts
+        run: just lint
+
+      - name: Verify public keys (when present)
+        run: |
+          if [ -f keys/cloudflare-warp-verity.crt ]; then
+            openssl x509 -in keys/cloudflare-warp-verity.crt -noout -subject -dates
+          fi
+          if [ -f keys/cloudflare-warp-gpg.pgp ]; then
+            gpg --show-keys keys/cloudflare-warp-gpg.pgp
+          fi
+
+      - name: Test dm-verity sysext packaging
+        run: just test-repart

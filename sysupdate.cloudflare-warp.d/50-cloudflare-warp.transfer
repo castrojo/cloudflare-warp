@@ -1,0 +1,14 @@
+[Transfer]
+Verify=yes
+
+[Source]
+Type=url-file
+Path=https://github.com/castrojo/cloudflare-warp/releases/latest/download/
+MatchPattern=cloudflare-warp-@v-%a.raw.zst
+
+[Target]
+Type=regular-file
+Path=/var/lib/extensions/cloudflare-warp.raw.v
+MatchPattern=cloudflare-warp_@v.raw
+Mode=0644
+InstancesMax=2
